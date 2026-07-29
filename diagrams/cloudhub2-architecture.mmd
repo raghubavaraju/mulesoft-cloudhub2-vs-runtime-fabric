@@ -1,0 +1,35 @@
+%% Architecture documentation — Mermaid source
+%% CloudHub 2.0 option — Dedicated environment with VPN back to on-premises SAP
+flowchart TB
+    subgraph Azure["Northbridge Azure VNet"]
+        Databricks[("Azure Databricks")]
+        KeyVault[("Azure Key Vault")]
+    end
+
+    subgraph OnPrem["Northbridge On-Premises Data Center"]
+        SAP[("SAP ERP")]
+    end
+
+    ExpressRoute["ExpressRoute<br/>(private circuit)"]
+    OnPrem --> ExpressRoute
+    ExpressRoute --> Azure
+
+    subgraph CH2["MuleSoft-Managed Cloud — CloudHub 2.0 Dedicated Environment"]
+        VPN["IPsec VPN / VPC Peering<br/>to Northbridge VNet"]
+        MuleApps["Mule Applications<br/>(System/Process/Experience APIs,<br/>Kafka consumers)"]
+        VPN --> MuleApps
+    end
+
+    Azure -.->|Site-to-site VPN| VPN
+    MuleApps -->|private route via VPN + ExpressRoute| SAP
+    MuleApps --> Databricks
+    MuleApps -->|OAuth2, public internet| Salesforce[("Salesforce CRM")]
+    MuleApps -.->|secret retrieval| KeyVault
+
+    classDef managed fill:#4F46E5,color:#fff,stroke:#333;
+    classDef onprem fill:#6B7280,color:#fff,stroke:#333;
+    classDef azure fill:#0EA5E9,color:#fff,stroke:#333;
+
+    class CH2,MuleApps,VPN managed;
+    class OnPrem,SAP onprem;
+    class Azure,Databricks,KeyVault azure;

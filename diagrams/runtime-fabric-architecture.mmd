@@ -1,0 +1,35 @@
+%% Architecture documentation — Mermaid source
+%% Runtime Fabric option — self-managed Kubernetes inside Northbridge's own Azure VNet
+flowchart TB
+    subgraph OnPrem["Northbridge On-Premises Data Center"]
+        SAP[("SAP ERP")]
+    end
+
+    ExpressRoute["ExpressRoute<br/>(private circuit)"]
+    OnPrem --> ExpressRoute
+
+    subgraph Azure["Northbridge Azure VNet (customer-owned subscription)"]
+        ExpressRoute --> AKS
+        subgraph AKS["Azure Kubernetes Service — Runtime Fabric"]
+            MuleApps["Mule Applications<br/>(System/Process/Experience APIs,<br/>Kafka consumers)"]
+        end
+        Databricks[("Azure Databricks")]
+        KeyVault[("Azure Key Vault")]
+        AnypointCP["Anypoint Control Plane<br/>(management/monitoring connection only —<br/>no application traffic)"]
+    end
+
+    MuleApps -->|private route via ExpressRoute, same VNet| SAP
+    MuleApps --> Databricks
+    MuleApps -->|OAuth2, public internet| Salesforce[("Salesforce CRM")]
+    MuleApps -.->|secret retrieval| KeyVault
+    AKS -.->|outbound control-plane connection only| AnypointCP
+
+    classDef selfmanaged fill:#059669,color:#fff,stroke:#333;
+    classDef onprem fill:#6B7280,color:#fff,stroke:#333;
+    classDef azure fill:#0EA5E9,color:#fff,stroke:#333;
+    classDef control fill:#4F46E5,color:#fff,stroke:#333;
+
+    class AKS,MuleApps selfmanaged;
+    class OnPrem,SAP onprem;
+    class Azure,Databricks,KeyVault azure;
+    class AnypointCP control;
